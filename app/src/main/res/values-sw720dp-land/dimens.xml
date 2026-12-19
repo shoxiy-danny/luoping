@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="qr_size">300dp</dimen>
+    <dimen name="page_pad">24dp</dimen>
+    <dimen name="title_size">32sp</dimen>
+</resources>

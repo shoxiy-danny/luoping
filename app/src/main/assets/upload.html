@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>送到落屏</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #12141a;
+    color: #f2f0ea;
+    padding: 28px 20px 48px;
+  }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: 0.04em; }
+  p { color: #9a958a; margin: 0 0 24px; }
+  .box {
+    border: 1.5px dashed #3a3e4a;
+    border-radius: 16px;
+    background: #1c1f28;
+    padding: 28px 18px;
+    text-align: center;
+  }
+  .box strong { display: block; font-size: 18px; margin-bottom: 8px; }
+  input[type=file] { display: none; }
+  input[type=url] {
+    width: 100%;
+    background: #262a36;
+    color: #f2f0ea;
+    border: 1px solid #3a3e4a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+  button, label.btn {
+    display: inline-block;
+    background: #d4a574;
+    color: #12141a;
+    border: 0;
+    border-radius: 10px;
+    padding: 14px 22px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .list { margin-top: 24px; }
+  .row {
+    background: #1c1f28;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+  .name { font-size: 15px; word-break: break-all; }
+  .bar {
+    height: 6px;
+    background: #262a36;
+    border-radius: 99px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #d4a574;
+  }
+  .ok { color: #d4a574; font-size: 13px; margin-top: 6px; }
+  .err { color: #c45c4a; font-size: 13px; margin-top: 6px; }
+</style>
+</head>
+<body>
+  <h1>落屏</h1>
+  <p>选文件或贴网址，传到闺蜜机后会自动打开。一次多个文件只进列表。</p>
+  <div class="box">
+    <strong>点下面选文件</strong>
+    <p style="margin:8px 0 16px">一次可以选多个。只走当前 WiFi，不过网。</p>
+    <label class="btn">选择文件
+      <input id="pick" type="file" multiple accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp,.gif,.bmp,.apk,application/pdf,text/html,image/*,application/vnd.android.package-archive">
+    </label>
+  </div>
+  <div class="box" style="margin-top:16px">
+    <strong>或贴网址</strong>
+    <p style="margin:8px 0 16px">不登录的页面一般能开。飞书、B 站这类要在大屏再登。</p>
+    <input id="url" type="url" placeholder="https://…" autocomplete="url" inputmode="url">
+    <button type="button" id="sendUrl">送到闺蜜机</button>
+  </div>
+  <div class="list" id="list"></div>
+<script>
+const list = document.getElementById('list');
+document.getElementById('pick').addEventListener('change', async (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  const open = files.length === 1;
+  for (const f of files) await send(f, open);
+});
+const urlInput = document.getElementById('url');
+document.getElementById('sendUrl').addEventListener('click', sendUrl);
+urlInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); sendUrl(); }
+});
+
+function row(name) {
+  const el = document.createElement('div');
+  el.className = 'row';
+  el.innerHTML = '<div class="name"></div><div class="bar"><i></i></div><div class="msg"></div>';
+  el.querySelector('.name').textContent = name;
+  list.prepend(el);
+  return el;
+}
+
+function send(file, open) {
+  return new Promise((resolve) => {
+    const el = row(file.name);
+    const bar = el.querySelector('i');
+    const msg = el.querySelector('.msg');
+    const data = new FormData();
+    data.append('filename', encodeURIComponent(file.name));
+    if (open) data.append('open', '1');
+    data.append('file', file, file.name);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/upload');
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) bar.style.width = Math.round(ev.loaded / ev.total * 100) + '%';
+    };
+    xhr.onload = () => {
+      bar.style.width = '100%';
+      try {
+        const j = JSON.parse(xhr.responseText);
+        if (j.ok) { msg.className = 'ok'; msg.textContent = '已送到闺蜜机'; }
+        else { msg.className = 'err'; msg.textContent = j.error || '失败'; }
+      } catch (e) {
+        msg.className = 'err';
+        msg.textContent = '失败 ' + xhr.status;
+      }
+      resolve();
+    };
+    xhr.onerror = () => {
+      msg.className = 'err';
+      msg.textContent = '传不过去，确认手机和闺蜜机同一 WiFi';
+      resolve();
+    };
+    xhr.send(data);
+  });
+}
+
+function sendUrl() {
+  const url = urlInput.value.trim();
+  if (!url) return;
+  const el = row(url);
+  const bar = el.querySelector('i');
+  const msg = el.querySelector('.msg');
+  const data = new FormData();
+  data.append('url', encodeURIComponent(url));
+  data.append('open', '1');
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/open-url');
+  xhr.onload = () => {
+    bar.style.width = '100%';
+    try {
+      const j = JSON.parse(xhr.responseText);
+      if (j.ok) {
+        msg.className = 'ok';
+        msg.textContent = '已送到闺蜜机';
+        urlInput.value = '';
+      } else {
+        msg.className = 'err';
+        msg.textContent = j.error || '失败';
+      }
+    } catch (e) {
+      msg.className = 'err';
+      msg.textContent = '失败 ' + xhr.status;
+    }
+  };
+  xhr.onerror = () => {
+    msg.className = 'err';
+    msg.textContent = '传不过去，确认手机和闺蜜机同一 WiFi';
+  };
+  xhr.send(data);
+}
+</script>
+</body>
+</html>

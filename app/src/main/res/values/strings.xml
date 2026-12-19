@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">落屏</string>
+    <string name="tagline">同一 WiFi，扫码把文件送到这台屏上</string>
+    <string name="waiting">等待上传</string>
+    <string name="waiting_hint">手机扫上面的码，选文件或贴网址</string>
+    <string name="waiting_hint_dlna">扫码传文件/网址 · 视频投屏选「%1$s」</string>
+    <string name="dlna_playing">正在投屏</string>
+    <string name="dlna_tap_to_watch">点按打开视频</string>
+    <string name="close">关闭</string>
+    <string name="retry">重试</string>
+    <string name="video_error_fmt">视频播放失败：%1$s</string>
+    <string name="refresh">刷新二维码</string>
+    <string name="no_wifi">没连上 WiFi，连上同一局域网后再点刷新</string>
+    <string name="open">打开</string>
+    <string name="delete">删除</string>
+    <string name="clear_all">清空</string>
+    <string name="confirm_delete">删掉这个文件？</string>
+    <string name="confirm_clear">清空已收到的全部文件？</string>
+    <string name="page_fmt">%1$d / %2$d</string>
+    <string name="unsupported">这期只打开 PDF、HTML、图片、APK 和网址</string>
+    <string name="channel_name">落屏接收</string>
+    <string name="notif_title">落屏接收中</string>
+    <string name="notif_text">点按返回</string>
+</resources>
